@@ -1,0 +1,260 @@
+---
+title: Organisations
+description: See which established organisations read your site, per page and over time — worked out on your own server, with the visitor's address never stored or sent anywhere.
+sidebar:
+  order: 7
+  badge: Pro
+---
+
+# Organisations
+
+Which companies, public bodies and universities read your pricing page this
+month? The hosted "visitor identification" tools answer that by sending every
+visitor's IP address to a third party and building a profile per visit.
+
+`Flowcourier.Umbraco.Analytics.Core` answers it inside your site instead. The
+network a page view came from is looked up in a database file **on your own
+server**, the address is discarded, and only a count per organisation, page and
+day is kept. Nothing about a visitor leaves the server.
+
+:::note[What you will and will not see]
+Only organisations that **run their own network** can be identified with the
+free datasets: larger companies, universities, municipalities, hospitals,
+government agencies. A small business on a consumer or business broadband line
+shows up as its internet provider, and internet providers are never listed. So
+this is a list of established organisations among your readers, not the whole
+audience — typically a small share of all pageviews, shown on the dashboard.
+:::
+
+## How it works
+
+1. **A page view is observed on the server.** Only a `GET` that returned an
+   HTML page of published content counts. There is no cookie, no script and
+   nothing stored in the browser.
+2. **Requests that should not be counted are skipped** before the address is
+   even read: `Sec-GPC: 1`, `DNT: 1`, logged-in members, backoffice users, bots,
+   and — if you require it — visitors without a consent cookie.
+3. **The address is cut down to its network**: the last part of an IPv4 address
+   (a /24) or everything after the first 48 bits of an IPv6 one is dropped.
+   Only that network block is looked up.
+4. **The block is classified.** Internet providers, mobile operators, hosting,
+   cloud and VPN networks are dropped, and so is anything the dataset cannot
+   name. What is left is an organisation.
+5. **A count is stored**: day, organisation, page, pageviews, distinct visitors.
+   That row is the only thing that ends up in the database.
+
+See [How visitor data is protected](/docs/analytics/guides/organisations-privacy/)
+for the full list of guarantees, and
+[Legal templates](/docs/analytics/guides/organisations-legal-templates/) for a
+legitimate-interest assessment and privacy-notice text you can adapt.
+
+## Switch it on
+
+It needs an [Analytics Pro licence](/docs/analytics/guides/configuration/#analytics-pro-licence).
+A traffic provider is not required — the feature reads the site's own requests.
+
+```json
+{
+  "Flowcourier": {
+    "Analytics": {
+      "Organisations": {
+        "Enabled": true
+      }
+    },
+    "Licenses": {
+      "AnalyticsPro": "FC1.…"
+    }
+  }
+}
+```
+
+Restart the site once after setting `Enabled`: that is what creates the three
+tables (`FcAnalyticsOrg`, `FcAnalyticsOrgNetwork`, `FcAnalyticsOrgDaily`). A
+site that never enables the feature never gets them.
+
+Nothing is collected while the licence is missing or invalid. Adding a key
+later starts collection on the next page view, without another restart.
+
+## Where to find it
+
+| Place | What it shows |
+|---|---|
+| **Analytics → Organisations** | Top organisations for the range, with pageviews, visitors, pages read, change and a trend line. Filter to a section of the site by its path (`/products`). Click a row for the organisation's daily activity and the pages it read. |
+| **Analytics → Overview** | A card with the number of organisations and the busiest three. |
+| **A document → Analytics → Organisations** | The organisations reading that page. |
+| **Copilot** | "Which organisations read this page this month?" — see [Copilot](/docs/analytics/guides/copilot/). The agent needs the `flowcourier-analytics` tool scope. |
+| **Settings → Flowcourier → Analytics** | The effective settings, live diagnostics and the two maintenance actions. |
+
+Reports need access to the **Analytics** section. Settings and the maintenance
+actions need the **Settings** section.
+
+## Hiding small groups
+
+By default every identified organisation is listed, including one with a
+single visit. That is what you want when the question is "which organisations
+are looking at us?".
+
+To show only organisations several people read from, raise `MinVisitors`:
+
+```json
+"Organisations": {
+  "MinVisitors": 3
+}
+```
+
+An organisation with fewer visitors than that in the selected range is then
+not shown anywhere — not in a list, not in a total, not to the Copilot. The
+same applies to an organisation on a single page. Every list says how many
+organisations were hidden; it never says which. Consider it when your dataset
+can name small organisations (`maxmind-isp`); see
+[How visitor data is protected](/docs/analytics/guides/organisations-privacy/).
+
+**Visitors are counted per day.** The value that tells two visitors apart is
+thrown away at midnight UTC on purpose, so a person who returns on three days
+counts three times. The tooltip on the Visitors column says so.
+
+## Dataset
+
+The lookups read a network database (an `.mmdb` file). Pick one with
+`Dataset:Source`:
+
+| Source | Cost | Identifies | Notes |
+|---|---|---|---|
+| `dbip-asn-lite` (default) | Free, no account | The operator of the network | Updated monthly. Licence: CC BY 4.0. |
+| `ipinfo-lite` | Free, needs a token | The operator of the network, **with its domain** (logos in the list) | Updated daily. Licence: CC BY-SA 4.0. Set `Dataset:Token`. |
+| `maxmind-isp` | Your own MaxMind GeoIP2 ISP licence | The organisation a block is assigned to — **finer** than the network operator | Set `Dataset:AccountId` and `Dataset:LicenseKey`. |
+| `file` | Whatever you supply | Whatever the file holds | Set `Dataset:Path`. Never downloaded or replaced. |
+
+The dataset's required credit ("IP Geolocation by DB-IP", "IP address data
+powered by IPinfo") is shown under every list and in the Copilot's answer.
+
+Registry lookups (RDAP, WHOIS, RIPE) are deliberately not used: the registries'
+terms do not allow this kind of use.
+
+### Automatic updates
+
+Each web server keeps its own copy in `umbraco/Data/Flowcourier/Organisations`
+and checks for a newer file once a day. On a load-balanced site every server
+does this for itself, at slightly different times.
+
+A downloaded file only replaces the current one after it has been checked: it
+opens, it is newer, it is about the same size, and a known address resolves in
+it. If anything fails, the current file keeps serving and the error and the
+next retry time show on the settings page.
+
+The file gets old if the server cannot download it:
+
+- Older than 45 days (14 for the daily `ipinfo-lite`): a warning.
+- Older than **90 days**: capture pauses. An outdated map attributes networks to
+  their previous owners, and recording nothing is better than recording that.
+
+### Firewall
+
+The download is the only outbound request the feature makes. It carries the
+vendor's own token or key and nothing else. Allow HTTPS to the host of the
+source you use:
+
+| Source | Host |
+|---|---|
+| `dbip-asn-lite` | `download.db-ip.com` |
+| `ipinfo-lite` | `ipinfo.io` |
+| `maxmind-isp` | `download.maxmind.com` (and the storage host it redirects to) |
+
+### Servers without outbound internet
+
+Download the file elsewhere and put it on the server:
+
+```json
+"Organisations": {
+  "Enabled": true,
+  "Dataset": {
+    "AutoUpdate": false,
+    "Path": "App_Data/dbip-asn-lite.mmdb"
+  }
+}
+```
+
+Replace the file when a newer one is out; it is picked up without a restart.
+The age warnings still apply.
+
+## Forwarded headers
+
+The feature needs the visitor's real address. Behind a load balancer, reverse
+proxy or CDN, the site sees the proxy's address unless you tell it otherwise:
+
+- Configure ASP.NET Core **forwarded headers** for your proxy, or
+- set `ClientIpHeader` to the single-address header your CDN adds, for example
+  `CF-Connecting-IP` for Cloudflare.
+
+If neither is done, page views arrive from a private or CDN address. Those are
+never looked up or recorded, and when they are more than half of the traffic
+the dashboard and the settings page show a warning.
+
+## Consent
+
+By default no consent is asked for, on the basis described in
+[How visitor data is protected](/docs/analytics/guides/organisations-privacy/).
+If your organisation requires consent for this anyway, point the feature at
+your consent tool's cookie:
+
+```json
+"Organisations": {
+  "RequireConsentCookie": "cookie_consent_analytics"
+}
+```
+
+A request without that cookie is then not counted. Neither is one whose cookie
+holds one of `ConsentCookieDeniedValues` (`false`, `0`, `no`, `denied`, `deny`,
+`rejected`). For consent tools that store a structured value, also set
+`ConsentCookieMustContain` to the text that means "statistics allowed", for
+example `statistics:true`.
+
+## Settings
+
+All under `Flowcourier:Analytics:Organisations`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Enabled` | `false` | Master switch; also what creates the tables. |
+| `ClientIpHeader` | — | Single-address header from your CDN or proxy. |
+| `HonourDoNotTrack` | `true` | Skip requests with `DNT: 1`. `Sec-GPC: 1` is always honoured. |
+| `RequireConsentCookie` | — | Name of a consent cookie that must be present. |
+| `ConsentCookieDeniedValues` | `false`, `0`, `no`, … | Cookie values that mean "no". |
+| `ConsentCookieMustContain` | — | Text a structured consent cookie must contain. |
+| `MinVisitors` | `1` | Rows with fewer visitors are hidden. `1` hides nothing. |
+| `RetentionDays` | `395` | Daily counts older than this are deleted. |
+| `ExcludeAsns` | `[]` | Extra network numbers (ASNs) never to record. |
+| `QueueCapacity` | `5000` | Page views waiting to be counted; extra ones are dropped, never delayed. |
+| `Dataset:Source` | `dbip-asn-lite` | See [Dataset](#dataset). |
+| `Dataset:Token` | — | IPinfo token. |
+| `Dataset:AccountId`, `Dataset:LicenseKey` | — | MaxMind account. |
+| `Dataset:AutoUpdate` | `true` | Download and refresh the file. |
+| `Dataset:Path` | — | A file you supply. |
+| `Dataset:Directory` | `umbraco/Data/Flowcourier/Organisations` | Where downloaded files are kept. |
+
+Tokens and keys are shown masked on the settings page and are only ever sent to
+their own vendor.
+
+### Diagnostics and maintenance
+
+**Settings → Flowcourier → Analytics** shows, for the server you are on: page
+views observed and recorded today, how many were excluded and why (`isp`,
+`mobile`, `hosting`, `vpn`, `unknown`, `proxy`), the dataset's source, build
+date, last check and last error, and whether the proxy warning is on.
+
+A high `isp` share is normal — most visitors are on an internet provider's
+network. A high `proxy` share means [forwarded headers](#forwarded-headers) are
+not configured.
+
+Two actions:
+
+- **Update dataset now** checks the vendor immediately.
+- **Delete all organisation data** empties the three tables. It asks first and
+  cannot be undone. Collection then starts over.
+
+## Switching it off
+
+Set `Enabled` to `false`. Capture stops on the next request and the reports
+disappear from the backoffice. The stored counts stay until you delete them or
+retention removes them. Downgrading the package leaves the tables in place,
+unused.

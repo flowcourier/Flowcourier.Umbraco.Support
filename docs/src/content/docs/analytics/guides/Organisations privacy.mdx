@@ -1,0 +1,120 @@
+---
+title: How visitor data is protected
+description: What the Organisations feature does and does not do with a visitor's address — the guarantees it is built to keep, and their limits.
+sidebar:
+  order: 8
+  badge: Pro
+---
+
+# How visitor data is protected
+
+[Organisations](/docs/analytics/guides/organisations/) works from the IP
+address a request already carries. An IP address is personal data, so reading
+it is processing even when nothing is stored. This page lists what the feature
+guarantees about that processing, in terms your data protection officer can
+check against the product.
+
+:::caution[Not legal advice]
+This page describes how the software behaves. Whether that is sufficient for
+your organisation, in your jurisdiction, is for you and your advisers to
+decide. See [Legal templates](/docs/analytics/guides/organisations-legal-templates/).
+:::
+
+## What it guarantees
+
+**Nothing is collected unless you switch it on and hold a licence.** The
+feature is off by default. With it off, or without a valid Analytics Pro key,
+no request is observed and no address is read.
+
+**Nothing is placed on, or read from, the visitor's device.** No cookie, no
+local storage, no script, no fingerprinting. The feature uses only what the
+request itself carries.
+
+**The full address is never stored, logged or sent anywhere.** It exists in
+the server's memory from the request until the background writer has handled
+it, normally within a second. It is not written to any table, log message,
+cache key or outbound request.
+
+**Only the network is looked up, and only locally.** Before any lookup the
+address is cut to its network block (a /24 for IPv4, a /48 for IPv6). That
+block is looked up in a file on your own server. There is no lookup API: no
+request about a visitor or a network ever leaves the server.
+
+**Networks that could point at a person are dropped.** Internet providers,
+mobile operators, hosting, cloud and VPN networks are never recorded, and
+neither is a network the dataset cannot name. When in doubt, the network is
+not recorded.
+
+**Opt-out signals are honoured.** Requests carrying `Sec-GPC: 1`, or `DNT: 1`
+(unless you turn that off), are not counted. Neither are logged-in members,
+backoffice users or bots. You can additionally require a consent cookie.
+
+**Only aggregate counts are stored.** A row holds a date, an organisation, a
+page, a culture, a pageview count and a visitor count. There is no row per
+visit, no timestamp finer than the day, no order of pages, no referrer, no
+user agent.
+
+**Visitors are counted without identifiers.** To count distinct visitors, each
+is turned into a keyed hash of address, browser and site. The key is random,
+lives only in the server's memory, is never written anywhere, and is replaced
+at midnight UTC. The hashes are held in memory only and discarded with the
+key; only the count is stored. Nobody — including you — can recognise a
+visitor from one day to the next, or work a stored number back to an address.
+
+**Small groups can be hidden.** By default every identified organisation is
+listed, including one with a single visit: with the default datasets only
+organisations large enough to run their own network appear, so a row describes
+an organisation, not a person. Set `MinVisitors` to 3, say, and an
+organisation with fewer visitors in the selected range is not shown on any
+surface, including the Copilot; the number hidden is shown, their names are
+not. Do that when your dataset can name small organisations, or when your
+assessment calls for it.
+
+**Data does not outlive its purpose.** Counts older than `RetentionDays`
+(default 395, about 13 months) are deleted automatically. An administrator can
+delete everything at once from the settings page.
+
+**The only outbound traffic is the dataset download.** Once a day each server
+asks the dataset vendor for a newer file. That request carries the vendor's
+token or key (if any) and nothing about your visitors.
+
+## What it deliberately does not do
+
+- **No visit-level or journey-level data** ("their visitor read these five
+  pages in this order"). That would be profiling.
+- **No contacts, no enrichment, no CRM push.**
+- **No identification of small businesses** on ordinary broadband lines.
+- **No organisation names sent to Matomo or Google Analytics**, where they
+  could be joined to those tools' visitor identifiers.
+
+## Limits you should know
+
+- **Visitor counts are per day, and can overcount.** A restart, or a second
+  web server, starts with a new key, so the same person can be counted twice
+  that day. The error is always in the direction of counting too many, never
+  of linking two sightings.
+- **A single visit is listed by default.** "One visitor from this
+  organisation read this page on this day" is shown. For a large organisation
+  that singles nobody out. For a very small one that happens to run its own
+  network, or with `maxmind-isp`, which can name smaller organisations, it can
+  come close to a person: raise `MinVisitors` there.
+- **The threshold counts visitor-days.** One person returning on three
+  different days adds three to an organisation's visitor count, so a
+  `MinVisitors` of 3 can be met by one returning reader.
+- **The classification is a heuristic.** A small internet provider with an
+  unusual name could be taken for an organisation. `ExcludeAsns` lets you
+  exclude a network yourself, and a higher `MinVisitors` is a second line of
+  defence.
+- **A truncated network block is stored** in the lookup cache
+  (`FcAnalyticsOrgNetwork`), for example `198.51.100.0/24`. It identifies a
+  network of at least 256 addresses, not a visitor.
+- **Behind an unconfigured proxy nothing is recorded**, rather than recording
+  the proxy as the visitor. See
+  [Forwarded headers](/docs/analytics/guides/organisations/#forwarded-headers).
+
+## How to check it yourself
+
+After a day of traffic, look at the three tables (`FcAnalyticsOrg`,
+`FcAnalyticsOrgNetwork`, `FcAnalyticsOrgDaily`). No column holds a full IP
+address. The package's own test suite runs the same check over a simulated day
+of traffic and over every log line the feature writes.

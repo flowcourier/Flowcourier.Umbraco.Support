@@ -1,0 +1,173 @@
+---
+title: Legal templates
+description: A legitimate-interest assessment template, privacy-notice text and a note on when to do a DPIA, for sites that enable the Organisations feature.
+sidebar:
+  order: 9
+  badge: Pro
+---
+
+# Legal templates
+
+Material to adapt when you enable [Organisations](/docs/analytics/guides/organisations/)
+on a site that falls under the GDPR. Read
+[How visitor data is protected](/docs/analytics/guides/organisations-privacy/)
+first: the templates refer to what is described there.
+
+:::caution[Not legal advice]
+These are starting points written by a software vendor, not legal advice. You
+are the controller: the assessment, the decision and the wording of your
+privacy notice are yours. Have your data protection officer or legal adviser
+review them before you switch the feature on. Rules outside the EU/EEA and UK,
+and national rules within them, may differ.
+:::
+
+## The short version
+
+- A visitor's IP address is personal data. Using it, even briefly and without
+  storing it, is processing and needs a legal basis.
+- The basis most sites will consider is **legitimate interests**
+  (GDPR Art. 6(1)(f)), which requires a written balancing test. The template
+  below is that test.
+- An organisation is not a data subject. Statistics about organisations stop
+  being personal data once nothing in them can single out a person, which is
+  what the truncation and the network filter are for, and what the optional
+  visitor threshold (`MinVisitors`) adds.
+- The feature stores and reads nothing on the visitor's device. Whether you
+  nevertheless want to ask for consent is your decision; the feature can
+  [require a consent cookie](/docs/analytics/guides/organisations/#consent).
+
+## Legitimate-interest assessment (template)
+
+Fill in the bracketed parts and keep the result with your records of
+processing.
+
+> **Controller:** [Organisation name, address]
+> **Processing activity:** Identifying which organisations read our website
+> **Date / author / reviewer:** [ ]
+>
+> ### 1. Purpose
+>
+> We want to understand which established organisations (companies, public
+> bodies, universities) read which parts of our website, in aggregate, in order
+> to [improve content for our business audience / understand the reach of our
+> publications / prioritise sales and communications work].
+>
+> ### 2. Necessity
+>
+> - The purpose cannot be met with our existing analytics: [Google Analytics
+>   does not expose IP addresses / our Matomo anonymises them].
+> - The processing is limited to what the purpose needs: the address is reduced
+>   to its network before any lookup, the lookup happens on our own server, and
+>   only daily counts per organisation and page are kept.
+> - We considered a third-party visitor-identification service and rejected it
+>   because it would send every visitor's address to another company.
+>
+> ### 3. The data and the people
+>
+> - **Data:** the IP address, browser identification and requested page of a
+>   website visit. Used in memory for about a second; not stored.
+> - **Stored result:** date, organisation name, page, number of pageviews,
+>   number of visitors. No row relates to an identifiable person.
+> - **Data subjects:** visitors of our public website. No special categories of
+>   data. Visitors may include [children / vulnerable people — if so, say how
+>   this affects the assessment].
+>
+> ### 4. Balancing
+>
+> **What the visitor would reasonably expect.** That a website operator sees,
+> in aggregate, where its audience comes from. We describe the processing in
+> our privacy notice.
+>
+> **Possible impact.** A person could in principle be singled out if an
+> "organisation" were in fact one person or a handful of people.
+>
+> **Safeguards that address it:**
+>
+> - Networks of internet providers, mobile operators, hosting and VPN services
+>   are never recorded, so households and sole traders on ordinary connections
+>   do not appear.
+> - [If you set `MinVisitors` above 1: An organisation with fewer than [3]
+>   visitors in a reporting period is not shown anywhere.] [If you keep the
+>   default of 1: Only organisations that run their own network are named;
+>   with the dataset we use these are larger organisations, so a single visit
+>   does not single out a person.]
+> - No visit-level data, timestamps, page sequences or identifiers are stored;
+>   visitors cannot be recognised from one day to the next.
+> - The full address is never stored, logged or transferred.
+> - `Sec-GPC` and `Do Not Track` signals are honoured; logged-in members are
+>   excluded.
+> - Counts are deleted after [395] days.
+> - Access to the reports is limited to [roles with the Analytics section].
+>
+> **Outcome.** [We conclude that our interest is not overridden by the
+> interests or rights of the visitors, because … / We conclude that we will
+> additionally require consent, because …]
+>
+> ### 5. Rights
+>
+> - **Objection:** visitors can object by [enabling Global Privacy Control or
+>   Do Not Track in their browser / declining statistics in our consent
+>   banner]. Requests so marked are not processed.
+> - **Access / erasure:** we hold no data that relates to an identified
+>   visitor, so there is nothing to retrieve or erase for an individual. We
+>   state this in our reply to such requests.
+>
+> ### 6. Review
+>
+> We review this assessment [annually] and when the configuration changes —
+> in particular when changing the dataset to one that can identify smaller
+> organisations, or changing the visitor threshold.
+
+## Privacy-notice text (template)
+
+Add to the section of your privacy notice that covers website statistics.
+
+> **Organisations visiting our website.** We compile statistics on which
+> organisations (for example companies, universities or public authorities)
+> read our website. To do this, our web server briefly uses the IP address of
+> a visit to determine the network it came from. The address is shortened
+> first, the lookup takes place on our own server, and the address is then
+> discarded: it is not stored and not passed to anyone. Visits from the
+> networks of internet and mobile providers are not included, so private
+> individuals are not identified. We keep only the number of visits per
+> organisation, page and day, for [13 months]. No cookies are used for this.
+>
+> The legal basis is our legitimate interest in understanding the reach of our
+> content among organisations (Art. 6(1)(f) GDPR). You can object at any time
+> by enabling "Global Privacy Control" or "Do Not Track" in your browser[, or
+> by declining statistics in our cookie settings]; such visits are not
+> included.
+
+If the notice names your data sources, add the dataset you use, for example
+"network data from DB-IP (db-ip.com)".
+
+## When to do a DPIA
+
+A data protection impact assessment (GDPR Art. 35) is required when processing
+is likely to result in a high risk to individuals. With the default settings
+this feature produces aggregate statistics about organisations and is designed
+to stay well short of that. Discuss a DPIA with your data protection officer
+if any of these apply:
+
+- You switch to a dataset that identifies **smaller organisations**
+  (`maxmind-isp`, or your own file) while `MinVisitors` is left at 1.
+- Your site concerns **sensitive subjects** — health, legal trouble, debt,
+  union membership, political or religious matters — where merely knowing that
+  someone at an organisation read a page is revealing.
+- You plan to **combine** the organisation reports with other data about
+  people, such as a CRM, a newsletter list or sales outreach.
+- Your audience includes **children or other vulnerable groups**.
+- A national supervisory authority's list requires one for this kind of
+  processing.
+
+## Before you switch it on
+
+- [ ] The legitimate-interest assessment is filled in, reviewed and filed.
+- [ ] The privacy notice describes the processing.
+- [ ] The processing is in your record of processing activities.
+- [ ] Forwarded headers are configured, so the right address is used.
+- [ ] `MinVisitors`, `RetentionDays` and the dataset are the ones the
+      assessment refers to.
+- [ ] The people with access to the Analytics section know that the reports
+      are about organisations, and are not to be used to work out who an
+      individual visitor was.
