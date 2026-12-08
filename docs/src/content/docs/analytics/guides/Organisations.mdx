@@ -58,7 +58,8 @@ A traffic provider is not required — the feature reads the site's own requests
   "Flowcourier": {
     "Analytics": {
       "Organisations": {
-        "Enabled": true
+        "Enabled": true,
+        "ClientIpHeader": "CF-Connecting-IP"
       }
     },
     "Licenses": {
@@ -67,6 +68,9 @@ A traffic provider is not required — the feature reads the site's own requests
   }
 }
 ```
+
+`ClientIpHeader` is only for sites behind a CDN or proxy — `CF-Connecting-IP`
+is Cloudflare's; leave it out otherwise. See [Forwarded headers](#forwarded-headers).
 
 Restart the site once after setting `Enabled`: that is what creates the three
 tables (`FcAnalyticsOrg`, `FcAnalyticsOrgNetwork`, `FcAnalyticsOrgDaily`). A
@@ -185,6 +189,13 @@ proxy or CDN, the site sees the proxy's address unless you tell it otherwise:
 - Configure ASP.NET Core **forwarded headers** for your proxy, or
 - set `ClientIpHeader` to the single-address header your CDN adds, for example
   `CF-Connecting-IP` for Cloudflare.
+
+`ClientIpHeader` is trusted as given, so only set it when every request reaches
+the site through that CDN (see [Lock down the
+origin](/docs/aeo/guides/cloudflare-and-cdns/#3-lock-down-the-origin)). It is
+read live; no restart needed. If you also run AEO, its crawler analytics has its
+own setting, `Flowcourier:Aeo:CrawlerAnalytics:ClientIpHeader` — set both (see
+[Cloudflare & CDNs](/docs/aeo/guides/cloudflare-and-cdns/#running-flowcourier-analytics-too)).
 
 If neither is done, page views arrive from a private or CDN address. Those are
 never looked up or recorded, and when they are more than half of the traffic

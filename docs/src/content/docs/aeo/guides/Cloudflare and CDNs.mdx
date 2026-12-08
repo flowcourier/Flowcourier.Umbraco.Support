@@ -86,6 +86,32 @@ Cloudflare adds the visitor's real address to every proxied request as
 That's the whole fix. The setting takes effect on a running site without a
 restart, and the health check flips to green on the next request.
 
+### Running Flowcourier Analytics too
+
+[Organisations](/docs/analytics/guides/organisations/) in Flowcourier Analytics
+reads the client address separately and has its own setting. AEO's does not
+cover it, so on a site with both set the header twice:
+
+```json
+{
+  "Flowcourier": {
+    "Aeo": {
+      "CrawlerAnalytics": {
+        "ClientIpHeader": "CF-Connecting-IP"
+      }
+    },
+    "Analytics": {
+      "Organisations": {
+        "Enabled": true,
+        "ClientIpHeader": "CF-Connecting-IP"
+      }
+    }
+  }
+}
+```
+
+The origin lock-down in [step 3](#3-lock-down-the-origin) protects both.
+
 ## What happens if you skip this
 
 Nothing breaks — 17.5.2 made this state deliberately safe. AEO ships
