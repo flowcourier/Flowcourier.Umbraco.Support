@@ -7,11 +7,12 @@ sidebar:
 
 # Translation Pro
 
-The free [Translation Agent](/docs/ai/guides/translation-agent/) covers single-page translation end to end. **Translation Pro** is for translating at scale — a larger number of pages, whole sections, entire sites — and adds three capabilities on top:
+The free [Translation Agent](/docs/ai/guides/translation-agent/) covers single-page translation end to end. **Translation Pro** is for translating at scale — a larger number of pages, whole sections, entire sites — and adds these capabilities on top:
 
 - **Multi-page translation** — the **Translation Agent** view under **Translation → Flowcourier** translates many pages (optionally including all children) in one run — up to 500 by default, configurable with [`MaxPagesPerRun`](/docs/ai/guides/translation-agent/#appsettings-reference) — with one approval email covering the whole batch. Progress is shown page by page and a run can be stopped part-way. Without a license the view shows the language buttons disabled; single pages can always be translated free from the page editor's Copilot.
 - **Azure Translator engine** — machine translation across **more than 100 languages** through your own Azure Translator (NMT) resource instead of the LLM chat profile: deterministic, consistent output, fast, and typically far cheaper for bulk translation. The right engine when accuracy and cost matter across large batches.
 - **Termbase** — a glossary of approved translations and do-not-translate terms, enforced on every translation.
+- **Re-translate only what changed** — when a page is translated again, only the fields whose source text changed since the last translation are sent to the translation engine, down to a single block. Corrections made by hand in the translation are kept. Works for single pages and for multi-page runs. See [Translating a page that is already translated](/docs/ai/guides/translation-agent/#translating-a-page-that-is-already-translated).
 
 Pro ships **inside the free Translation Agent package** — there is nothing extra to install. A license key unlocks it.
 
@@ -25,6 +26,8 @@ Pro ships **inside the free Translation Agent package** — there is nothing ext
 | Translation engine | Umbraco AI chat profile (LLM) | Chat profile **or Azure Translator** (100+ languages) |
 | Multi-page / entire-site batch translation | — | ✓ |
 | Termbase with enforced terminology | — | ✓ |
+| Warning before an existing translation is replaced | ✓ | ✓ |
+| Re-translate only what changed | — | ✓ |
 
 To get a license or trial key, contact us through [flowcourier.com](https://flowcourier.com).
 

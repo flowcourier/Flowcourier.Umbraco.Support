@@ -47,6 +47,22 @@ No composer or startup code is needed. On the next startup the agent registers i
 
 5. The editor reviews the draft and either publishes it directly or sends it for approval.
 
+### Translating a page that is already translated
+
+An existing translation is never replaced without asking. When the page already has the target language, the agent changes nothing and the card shows what is there instead: when that translation was last changed, whether it is published, and how many fields have changed in the source language since it was translated.
+
+![The Copilot card for a page already translated into Finnish: last changed date, not published, 1 of 3 fields changed in the source, with Re-translate changed fields, Replace whole translation and Cancel](../../../../assets/ai/translation-agent/already-translated.png)
+
+- **Re-translate changed fields** ([Translation Pro](/docs/ai/guides/translation-pro/)) — only the fields whose source text changed are translated again, down to a single block inside a Block List or Block Grid. Everything else stays exactly as it is, including corrections made by hand in the translation and images or links chosen specifically for that language.
+- **Replace whole translation** — translates the page again from scratch. Corrections made by hand in that language are lost.
+- **Cancel** — leaves the translation as it is.
+
+Without a Translation Pro license the counts are still shown, and *Re-translate changed fields* is disabled.
+
+The agent knows what changed because every translation records a fingerprint of the source text of each field — no text is stored. Pages translated before this was introduced have no fingerprints yet: the card says so, and their next translation is a full one, after which changes are tracked. Changes to line endings or to spaces at the start or end of a text do not count as changes.
+
+The first translation of a page into a language needs no confirmation and runs straight away.
+
 ### The Translation Agent view
 
 **Translation → Flowcourier → Translation Agent** is the agent's home in the backoffice: the actions on the left, the current state of the install on the right — license, the active translation engine, the review queue by status, and the termbase size, each card linking to where you act on it.
@@ -54,6 +70,12 @@ No composer or startup code is needed. On the next startup the agent registers i
 ![The Translation Agent view with content and dictionary actions on the left and License, Engine, Workflow and Termbase status cards on the right](../../../../assets/ai/translation-agent/translation-agent-dashboard.png)
 
 The **Content** card translates pages from the view itself; without a [Translation Pro](/docs/ai/guides/translation-pro/) license the language buttons are disabled there, since single pages are always translated free from the page editor's Copilot.
+
+Before a run starts, the view checks which of the selected pages already have the target language. If none do, the run starts straight away. If some do, it asks once for the whole run — *Re-translate only what changed*, *Replace existing translations* or *Cancel* — with how many pages are affected and how many of their fields changed. Pages that do not have the language yet are translated in full either way.
+
+![The Content card reporting that 1 of 2 selected pages already has a Finnish translation, with Re-translate only what changed, Replace existing translations and Cancel](../../../../assets/ai/translation-agent/already-translated-batch.png)
+
+If a page in the results says **Needs confirmation**, it was already translated and nothing was changed on it; run it again and choose what to do.
 
 ### Dictionary items
 
@@ -175,5 +197,7 @@ Everything on this page is free, including commercial production use. A [Transla
 ## Good to know
 
 - Review records are stored in a `FcTranslationReview` table, created automatically on first startup — no manual migration.
+- The source-text fingerprints behind *Re-translate changed fields* are stored in a `FcTranslationBaseline` table, also created automatically. It holds one short row per translated field and no content; rows are removed when the page is deleted from the recycle bin.
+- Developers calling the agent's `flowcourier-prepare-culture-variant` tool directly: on a page that already has the language it returns `status: "confirmation-required"` and writes nothing. Pass `mode: "overwrite"` to replace the translation, or `mode: "changed-only"` (Translation Pro) to translate only what changed.
 - The reminder job runs only on the scheduling server in load-balanced setups, so reminders are not duplicated.
 - If the LLM call fails mid-translation, the affected property falls back to the source text verbatim rather than being left empty.
