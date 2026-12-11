@@ -130,6 +130,8 @@ All settings are optional — the agent works out of the box with the defaults b
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `KnowledgeContextAlias` | *(empty)* | Alias of an Umbraco AI **Context** whose Brand Voice / Text resources are injected into every translation prompt — use it for terminology lists, tone-of-voice rules or do-not-translate terms. Create the Context in the backoffice AI section and reference its alias here. Empty disables knowledge injection; an invalid alias is ignored. |
+| `MaxPagesPerRun` | `500` | Translation Pro. The most pages one multi-page run in the **Translation Agent** view may target, picked pages plus their children (at most `5000`). Larger selections stop at the cap with a note; translate the rest in a second run. |
+| `PagesPerAgentRun` | `5` | Translation Pro. How many pages the view hands the agent per request. A run is processed in chunks of this size one after another, which keeps each request short behind proxies such as Cloudflare. Lower it if requests time out; at most `25`. |
 
 ### `Flowcourier:TranslationReview`
 

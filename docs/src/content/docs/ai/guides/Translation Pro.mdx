@@ -9,7 +9,7 @@ sidebar:
 
 The free [Translation Agent](/docs/ai/guides/translation-agent/) covers single-page translation end to end. **Translation Pro** is for translating at scale — a larger number of pages, whole sections, entire sites — and adds three capabilities on top:
 
-- **Multi-page translation** — the **Translation Agent** view under **Translation → Flowcourier** translates many pages (optionally including all children) in one run, with one approval email covering the whole batch. Without a license the view shows the language buttons disabled; single pages can always be translated free from the page editor's Copilot.
+- **Multi-page translation** — the **Translation Agent** view under **Translation → Flowcourier** translates many pages (optionally including all children) in one run — up to 500 by default, configurable with [`MaxPagesPerRun`](/docs/ai/guides/translation-agent/#appsettings-reference) — with one approval email covering the whole batch. Progress is shown page by page and a run can be stopped part-way. Without a license the view shows the language buttons disabled; single pages can always be translated free from the page editor's Copilot.
 - **Azure Translator engine** — machine translation across **more than 100 languages** through your own Azure Translator (NMT) resource instead of the LLM chat profile: deterministic, consistent output, fast, and typically far cheaper for bulk translation. The right engine when accuracy and cost matter across large batches.
 - **Termbase** — a glossary of approved translations and do-not-translate terms, enforced on every translation.
 
